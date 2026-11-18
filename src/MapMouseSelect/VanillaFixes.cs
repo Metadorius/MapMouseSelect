@@ -552,12 +552,12 @@ namespace MapMouseSelect
     /// <summary>
     /// Sends every colour rebuild through the unit icon's own update, the only one that knows about the Target List
     /// filters and about wrecks. MapIcon.UpdateColor sets the theme colour and stops, and the filter dimming and wreck
-    /// tint live one level down in UnitMapIcon.UnitMapIcon_UpdateColor – so MapIcon.SelectIcon, MapIcon.DeselectIcon,
+    /// tint live one level down in UnitMapIcon.UpdateColor – so MapIcon.SelectIcon, MapIcon.DeselectIcon,
     /// DynamicMap.UnselectAll, DynamicMap.UpdateUnitFaction and DynamicMap_OnFactionChanged all draw a filtered-out
     /// unit, or a wreck, as if it were alive. The counter stops the update running into itself, and a finalizer rather
     /// than a postfix means an exception cannot leave it raised.
     /// </summary>
-    [HarmonyPatch(typeof(UnitMapIcon), "UnitMapIcon_UpdateColor")]
+    [HarmonyPatch(typeof(UnitMapIcon), "UpdateColor")]
     internal static class UnitMapIconDepthPatch
     {
         internal static int Depth;
@@ -586,7 +586,7 @@ namespace MapMouseSelect
         {
             if (UnitMapIconDepthPatch.Depth == 0 && __instance is UnitMapIcon icon)
             {
-                icon.UnitMapIcon_UpdateColor();
+                icon.UpdateColor();
             }
         }
     }

@@ -93,4 +93,6 @@ Three game paths assume every unit they are handed has a map icon or a HUD marke
 
 ## Status
 
-Version 0.3.0, played against game 0.34.1. The box select, the target keys, the wreck icons and the fixes above are in use in play. The one rough edge left is the double-handled click a drag can produce when it ends on the icon it started from. The frame rate cap is new in this version and is being played with now.
+Version 0.3.1, played against game 0.34.6. The box select, the target keys, the wreck icons and the fixes above are in use in play. The one rough edge left is the double-handled click a drag can produce when it ends on the icon it started from.
+
+0.3.1 is a compatibility release: game 0.34.6 renamed `UnitMapIcon.UnitMapIcon_UpdateColor` to `UpdateColor`, and the wreck tint and the depth counter follow it. Everything else carried over unchanged; the in-game patch report confirms every target still resolves and every transpiler still finds its call sites.

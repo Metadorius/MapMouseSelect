@@ -17,13 +17,14 @@ namespace MapMouseSelect
     {
         private static MethodInfo _selectFromMap;
         private static MethodInfo _jumpCameraTo;
-        private static MethodInfo _spawnIconForUnit;
+        private static MethodInfo _trySpawnIcon;
+        private static FieldInfo _iconLookup;
         private static FieldInfo _selectSound;
         private static FieldInfo _deselectSound;
         private static FieldInfo _markers;
         private static bool _selectFromMapResolved;
         private static bool _jumpCameraToResolved;
-        private static bool _spawnIconForUnitResolved;
+        private static bool _trySpawnIconResolved;
         private static bool _selectSoundResolved;
         private static bool _deselectSoundResolved;
         private static bool _markersResolved;
@@ -70,22 +71,67 @@ namespace MapMouseSelect
             return _markers != null ? _markers.GetValue(hud) as List<HUDUnitMarker> : null;
         }
 
-        /// <summary>Vanilla's icon creation for a single unit, which its own code only reaches through the queue.
-        /// The queue refuses a disabled unit, which is wrong for a wreck this mod keeps on the map.</summary>
+        /// <summary>
+        /// Vanilla's icon creation for a single unit. Since 0.35 it is TrySpawnIcon, which politely returns false for
+        /// a unit it will not give an icon, a disabled one included. That last refusal is wrong for a wreck this mod
+        /// keeps on the map, so that case repeats the method's body without the test, through the same members.
+        /// </summary>
         internal static bool SpawnIconForUnit(DynamicMap map, Unit unit)
         {
-            if (!_spawnIconForUnitResolved)
-            {
-                _spawnIconForUnitResolved = true;
-                _spawnIconForUnit = Resolve(typeof(DynamicMap), "SpawnIconForUnit", new[] { typeof(Unit) });
-            }
-
-            if (_spawnIconForUnit == null)
+            if (map == null || unit == null || map.unitMapIconPrefab == null || map.iconLayer == null)
             {
                 return false;
             }
 
-            Invoke(_spawnIconForUnit, map, unit);
+            if (!_trySpawnIconResolved)
+            {
+                _trySpawnIconResolved = true;
+                _trySpawnIcon = AccessTools.Method(typeof(DynamicMap), "TrySpawnIcon");
+                if (_trySpawnIcon == null)
+                {
+                    Plugin.Log.LogWarning(
+                        "Could not find DynamicMap.TrySpawnIcon. A wreck the game never gave a map icon will stay "
+                        + "without one. The game may have changed.");
+                }
+            }
+
+            if (_trySpawnIcon != null)
+            {
+                var args = new object[] { unit, null };
+                if ((bool)_trySpawnIcon.Invoke(map, args))
+                {
+                    return true;
+                }
+            }
+
+            if (!unit.disabled || unit.definition == null || unit.definition.mapIconSize <= 0f)
+            {
+                return false;
+            }
+
+            if (_iconLookup == null)
+            {
+                _iconLookup = AccessTools.Field(typeof(DynamicMap), "iconLookup");
+            }
+
+            var lookup = _iconLookup != null ? _iconLookup.GetValue(map) as Dictionary<Unit, UnitMapIcon> : null;
+            if (lookup == null || lookup.ContainsKey(unit))
+            {
+                return false;
+            }
+
+            var icon = UnityEngine.Object.Instantiate(map.unitMapIconPrefab, map.iconLayer.transform);
+            icon.transform.localScale = Vector3.one;
+            icon.SetIcon(unit);
+            map.mapIcons.Add(icon);
+            lookup.Add(unit, icon);
+
+            var hud = SceneSingleton<CombatHUD>.i;
+            if (hud != null)
+            {
+                hud.CreateMarker(unit.persistentID);
+            }
+
             return true;
         }
 

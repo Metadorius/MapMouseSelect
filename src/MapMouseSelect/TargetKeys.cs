@@ -306,6 +306,11 @@ namespace MapMouseSelect
 
             var aim = (Vector2)designator.transform.position;
 
+            if (!hud.drawUnitMarkers)
+            {
+                return PointedAtProjected(hud, markers, aim);
+            }
+
             for (var i = 0; i < markers.Count; i++)
             {
                 var marker = markers[i];
@@ -321,6 +326,55 @@ namespace MapMouseSelect
                 }
 
                 var distance = ((Vector2)marker.image.transform.position - aim).sqrMagnitude;
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    best = unit;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Picks in the 3D HUD, where CombatHUD stops updating its marker images, so the units behind the
+        /// markers are projected onto the screen here, the way the game's own flight pick does in that mode.
+        /// </summary>
+        private static Unit PointedAtProjected(CombatHUD hud, List<HUDUnitMarker> markers, Vector2 aim)
+        {
+            var cameraState = SceneSingleton<CameraStateManager>.i;
+            var cam = cameraState != null ? cameraState.mainCamera : null;
+            if (cam == null)
+            {
+                return null;
+            }
+
+            var faction = hud.aircraft != null ? hud.aircraft.NetworkHQ : null;
+            var best = (Unit)null;
+            var bestDistance = 100f * 100f;
+
+            for (var i = 0; i < markers.Count; i++)
+            {
+                var marker = markers[i];
+                var unit = marker != null ? marker.unit : null;
+                if (!Pickable(unit) || unit.disabled)
+                {
+                    continue;
+                }
+
+                var position = GlobalPositionExtensions.GlobalPosition(unit);
+                if (marker.outdated && (faction == null || !faction.TryGetKnownPosition(unit, out position)))
+                {
+                    continue;
+                }
+
+                var screen = cam.WorldToScreenPoint(position.ToLocalPosition());
+                if (screen.z <= 0f)
+                {
+                    continue;
+                }
+
+                var distance = ((Vector2)screen - aim).sqrMagnitude;
                 if (distance <= bestDistance)
                 {
                     bestDistance = distance;

@@ -131,12 +131,15 @@ namespace MapMouseSelect
 
         private static bool _bindingsSettled;
 
-        /// <summary>Gives each of the mod's actions its default key once, on the first frame Rewired can answer.
-        /// An action that already has a binding on any controller is left alone, so a rebound key stays rebound.
-        /// The write goes through ControllerMap.ReplaceOrCreateElementMap, as the Controls menu itself does, onto
-        /// every enabled keyboard map that already binds Cancel. It happens once per action, ever, recorded by name
-        /// in the config, so a key cleared in the menu stays cleared and an action added later still gets its
-        /// default.</summary>
+        /// <summary>
+        /// Gives each of the mod's actions its default key once per game version, on the first frame Rewired can
+        /// answer. An action that already has a binding on any controller is left alone, so a rebound key stays
+        /// rebound. The write goes through ControllerMap.ReplaceOrCreateElementMap, as the Controls menu itself
+        /// does, onto every enabled keyboard map that already binds Cancel. It is recorded by name in the config
+        /// stamped with the game version, so a key cleared in the menu stays cleared, an action added later still
+        /// gets its default, and an update that resets Rewired's saved maps (which hold no elements for actions the
+        /// mod adds at runtime) gets the defaults written again.
+        /// </summary>
         internal static void EnsureDefaultBindings()
         {
             if (_bindingsSettled || !Registered)
@@ -234,9 +237,28 @@ namespace MapMouseSelect
 
             _writtenLoaded = true;
 
-            var record = Plugin.DefaultBindings.Value;
-            if (string.IsNullOrEmpty(record))
+            var record = Plugin.DefaultBindings.Value ?? string.Empty;
+            var version = string.Empty;
+            var bar = record.IndexOf('|');
+            if (bar >= 0)
             {
+                version = record.Substring(0, bar).Trim();
+                record = record.Substring(bar + 1);
+            }
+
+            if (!string.Equals(version, GameVersion, StringComparison.Ordinal))
+            {
+                // A game update reloads Rewired's saved maps from the game's own defaults, which hold no elements
+                // for the actions the mod adds at runtime, so the last version's record no longer matches what is
+                // bound. Drop it: anything still bound keeps its binding, anything missing gets its default back.
+                // A record with no stamp comes from a build before this one, which is the same situation.
+                if (record.Trim().Length > 0)
+                {
+                    Plugin.Verbose(
+                        "The recorded default keys are from game " + (version.Length > 0 ? version : "unknown")
+                        + ", not " + GameVersion + ", so the ones that are not bound are written again.");
+                }
+
                 return;
             }
 
@@ -251,6 +273,8 @@ namespace MapMouseSelect
             }
         }
 
+        private static string GameVersion => Application.version ?? string.Empty;
+
         private static void Record(string name)
         {
             Written.Add(name);
@@ -261,7 +285,7 @@ namespace MapMouseSelect
         {
             var names = new List<string>(Written);
             names.Sort(StringComparer.Ordinal);
-            Plugin.DefaultBindings.Value = string.Join(", ", names);
+            Plugin.DefaultBindings.Value = GameVersion + "|" + string.Join(", ", names);
             Plugin.Settings.Save();
         }
 

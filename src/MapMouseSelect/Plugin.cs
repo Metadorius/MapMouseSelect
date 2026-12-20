@@ -17,7 +17,7 @@ namespace MapMouseSelect
         public const string PluginName = "Map Mouse Select";
 
         /// <summary>Lives in three places: this constant, &lt;Version&gt; in the csproj, and version in meta.json.</summary>
-        public const string PluginVersion = "0.3.2";
+        public const string PluginVersion = "0.3.3";
 
         /// <summary>Draw order for the mod's overlay canvas, above the map UI.</summary>
         internal const int DefaultOverlaySortingOrder = 32000;
@@ -187,8 +187,10 @@ namespace MapMouseSelect
             Settings = Config;
 
             DefaultBindings = Config.Bind("Hotkeys", "DefaultBindings", string.Empty,
-                "Actions whose default key the mod has already written, added to as it does, so a key cleared in "
-                + "the Controls menu stays clear. Removing a name has its default written again.");
+                "Actions whose default key the mod has already written, stamped with the game version they were "
+                + "written for, so a key cleared in the Controls menu stays clear and a game update that resets "
+                + "the saved bindings writes the missing defaults again. Removing a name has its default written "
+                + "again.");
 
             MapPanFix = Config.Bind("Behavior", "MapPanFix", true,
                 "Make the map follow the cursor while it is dragged, instead of outrunning it. This replaces the "

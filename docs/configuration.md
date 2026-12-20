@@ -7,7 +7,7 @@ Every setting is in the file the mod writes, `BepInEx\config\com.kerbiter.mapmou
 | Hotkeys | `PanButton` | `Middle` | Mouse button that drags to pan the map |
 | Hotkeys | `RequireModifier` | `false` | Require `MarqueeModifier` to start a marquee |
 | Hotkeys | `MarqueeModifier` | `LeftAlt` | Modifier used when `RequireModifier` is on |
-| Hotkeys | `DefaultBindings` | empty, then one name per action | Actions whose default key the mod has already written. Removing a name has it written again, which is there so a key you clear stays clear. The Controls menu's Restore Defaults clears the relevant names for you |
+| Hotkeys | `DefaultBindings` | empty, then the game version and one name per action | Actions whose default key the mod has already written, stamped with the game version. Removing a name has it written again, which is there so a key you clear stays clear. The Controls menu's Restore Defaults clears the relevant names for you, and a game update clears the whole record, since it resets the saved bindings |
 | Behavior | `ShiftAddsToSelection` | `true` | Shift extends the selection |
 | Behavior | `ControlRemovesFromSelection` | `true` | Ctrl takes the boxed units out of the selection |
 | Behavior | `SuppressModifierBindings` | `true` | While the map is open, disable keyboard bindings that sit directly on `ModifierKeys` |

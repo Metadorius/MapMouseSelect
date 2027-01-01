@@ -16,7 +16,7 @@ Every setting is in the file the mod writes, `BepInEx\config\com.kerbiter.mapmou
 | Behavior | `FollowFirstUnit` | `false` | In commander view, move the camera to the first boxed unit |
 | Behavior | `EnableInMissionEditor` | `false` | Allow the box select in the mission editor, which has its own box select |
 | Behavior | `MaxTargets` | `128` | Cap on targets one box may add. The game itself refuses more than 128 |
-| Behavior | `MapPanFix` | `true` | Make the map follow the cursor while it is dragged, by reading the cursor instead of the game's mouse axes |
+| Behavior | `MapPanFix` | `true` | Scale the map drag and allow `MapStick`. Since 0.35.4 the game pans the map under the cursor one for one itself, so off leaves the game's own drag alone |
 | Behavior | `MapPanSpeed` | `1` | How far the map moves per pixel of mouse movement while dragging it, used while `MapPanFix` is on |
 | Behavior | `MapStick` | `false` | Scroll the map like a stick while the pan button is held, instead of dragging it |
 | Behavior | `MapStickGain` | `8` | Scroll speed the stick gains per pixel of push, in screen pixels per second, with no ceiling |

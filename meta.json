@@ -1,11 +1,11 @@
 {
     "id": "com.kerbiter.mapmouseselect",
     "artifact": {
-        "fileName": "com.kerbiter.mapmouseselect_v0.3.4.zip",
-        "version": "0.3.4",
+        "fileName": "com.kerbiter.mapmouseselect_v0.3.5.zip",
+        "version": "0.3.5",
         "category": "Release",
         "type": "plugin",
-        "gameVersion": "0.35.2",
+        "gameVersion": "0.35.4",
         "downloadUrl": null,
         "hash": null,
         "extends": null,

@@ -17,7 +17,7 @@ namespace MapMouseSelect
         public const string PluginName = "Map Mouse Select";
 
         /// <summary>Lives in three places: this constant, &lt;Version&gt; in the csproj, and version in meta.json.</summary>
-        public const string PluginVersion = "0.3.4";
+        public const string PluginVersion = "0.3.5";
 
         /// <summary>Draw order for the mod's overlay canvas, above the map UI.</summary>
         internal const int DefaultOverlaySortingOrder = 32000;
@@ -193,9 +193,8 @@ namespace MapMouseSelect
                 + "again.");
 
             MapPanFix = Config.Bind("Behavior", "MapPanFix", true,
-                "Make the map follow the cursor while it is dragged, instead of outrunning it. This replaces the "
-                + "frame time vanilla scales the drag by and reads the cursor directly, so off leaves vanilla's "
-                + "pan alone.");
+                "Scale the map drag by MapPanSpeed and allow MapStick. The game's own drag has kept the map under "
+                + "the cursor since 0.35.4, so off leaves that drag alone.");
 
             MapPanSpeed = Config.Bind("Behavior", "MapPanSpeed", 1f,
                 new ConfigDescription(
@@ -300,11 +299,11 @@ namespace MapMouseSelect
             Log.LogInfo(
                 "Patches: MapControls prefixes=" + (info != null ? info.Prefixes.Count : -1)
                 + ", transpilers=" + (info != null ? info.Transpilers.Count : -1)
-                + ", pan call sites rewritten=" + DynamicMapMapControlsPatch.PanReplacements
+                + ", pan gate sites=" + DynamicMapMapControlsPatch.PanReplacements
                 + ", wheel mask call sites=" + CameraCockpitStateWheelMaskPatch.Masked
                 + "/" + CameraTVStateWheelMaskPatch.Masked
-                + ", pan factor call sites=" + MapPanProportionPatch.CallSites
-                + ", pan axis call sites=" + MapPanProportionPatch.AxisSites
+                + ", pan speed sites=" + MapPanDragPatch.DivideSites
+                + ", pan stick sites=" + MapPanDragPatch.StepSites
                 + " | Update prefixes=" + (updateInfo != null ? updateInfo.Prefixes.Count : -1)
                 + " | icon click prefixes=" + (iconClickInfo != null ? iconClickInfo.Prefixes.Count : -1)
                 + " | wreck icon prefixes=" + (wreckInfo != null ? wreckInfo.Prefixes.Count : -1)

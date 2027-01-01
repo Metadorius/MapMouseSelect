@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 using NuclearOption.MissionEditorScripts;
 using NuclearOption.Networking;
 using Rewired;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.Controls;
 
 namespace MapMouseSelect
 {
@@ -252,33 +254,44 @@ namespace MapMouseSelect
         {
             return !Marquee.OwnsMouse;
         }
-        /// <summary>Moves map panning off the hardcoded left mouse button. Gameplay-independent: the pan gate
-        /// is the only plain Input.GetMouseButton call in MapControls, so exactly one site must match.</summary>
+        /// <summary>Moves map panning off the game's button. Since 0.35.4 the drag reads the Input System's
+        /// current pointer rather than Input.GetMouseButton, so the two press reads of that pointer – is it held,
+        /// and did it go down this frame – are the sites that carry the gate.</summary>
         [HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            var original = AccessTools.Method(typeof(Input), nameof(Input.GetMouseButton), new[] { typeof(int) });
-            var replacement = AccessTools.Method(typeof(PanButtonCompat), nameof(PanButtonCompat.GetMouseButton));
+            var isPressed = AccessTools.PropertyGetter(typeof(ButtonControl), "isPressed");
+            var wasPressed = AccessTools.PropertyGetter(typeof(ButtonControl), nameof(ButtonControl.wasPressedThisFrame));
+            var held = AccessTools.Method(typeof(PanButtonCompat), nameof(PanButtonCompat.PointerPressed));
+            var wentDown = AccessTools.Method(typeof(PanButtonCompat), nameof(PanButtonCompat.PointerPressedThisFrame));
 
             var patched = 0;
             var result = new List<CodeInstruction>();
 
             foreach (var instruction in instructions)
             {
-                if (original != null && replacement != null && instruction.Calls(original))
+                if (isPressed != null && held != null && instruction.Calls(isPressed))
                 {
-                    instruction.operand = replacement;
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = held;
                     patched++;
                 }
+                else if (wasPressed != null && wentDown != null && instruction.Calls(wasPressed))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = wentDown;
+                    patched++;
+                }
+
                 result.Add(instruction);
             }
 
             PanReplacements = patched;
 
-            if (patched != 1)
+            if (patched != 2)
             {
                 Plugin.Log.LogWarning(
-                    "Expected exactly one map-pan GetMouseButton call in DynamicMap.MapControls but found "
+                    "Expected the two pointer press reads in DynamicMap.MapControls but found "
                     + patched + ". The PanButton setting will have no effect. The game may have changed.");
             }
 

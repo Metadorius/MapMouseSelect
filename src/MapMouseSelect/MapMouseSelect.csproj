@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>0.3.4</Version>
+    <Version>0.3.5</Version>
     <DebugType>portable</DebugType>
     <WarningsAsErrors>false</WarningsAsErrors>
     <!-- Copy the built plugin into the game by default. Set false for CI / packaging builds. -->
@@ -50,6 +50,12 @@
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <!-- The map drag reads its pointer from the Input System since 0.35.4, so the pan gate does too. -->
+    <Reference Include="Unity.InputSystem">
+      <HintPath>$(ManagedDir)\Unity.InputSystem.dll</HintPath>
       <Private>false</Private>
     </Reference>
 

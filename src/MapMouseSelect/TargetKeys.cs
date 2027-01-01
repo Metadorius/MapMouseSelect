@@ -44,6 +44,16 @@ namespace MapMouseSelect
                 DeselectLookedAt();
             }
 
+            if (player.GetButtonDown(ModActions.RotateTargetForwardName))
+            {
+                Rotate(true);
+            }
+
+            if (player.GetButtonDown(ModActions.RotateTargetBackwardName))
+            {
+                Rotate(false);
+            }
+
             // The same thresholds ExtraUiInput uses for Cancel: the hold fires as soon as pressDelay has elapsed,
             // and a release within clickDelay is a tap.
             if (player.GetButtonTimedPressDown(ModActions.DeselectOldestName, PlayerSettings.pressDelay))
@@ -150,6 +160,41 @@ namespace MapMouseSelect
             {
                 DropIcon(map, selected[i]);
             }
+        }
+
+        /// <summary>
+        /// Moves one end of the weapon target list to the other end, so a different target becomes the primary.
+        /// Forward sends the newest to the back, backward brings the oldest to the front. The HUD reads the same
+        /// list instance the manager holds, so the target text and arrow follow on the next frame, and the
+        /// reordered list is what the station push sends.
+        /// </summary>
+        private static void Rotate(bool forward)
+        {
+            var hud = SceneSingleton<CombatHUD>.i;
+            var aircraft = hud != null ? SelectionApplier.GetLiveAircraft() : null;
+            var weapons = aircraft != null ? aircraft.weaponManager : null;
+            var targets = weapons != null ? weapons.GetTargetList() : null;
+            if (targets == null || targets.Count <= 1)
+            {
+                return;
+            }
+
+            var moved = forward ? targets[0] : targets[targets.Count - 1];
+            targets.RemoveAt(forward ? 0 : targets.Count - 1);
+            if (forward)
+            {
+                targets.Add(moved);
+            }
+            else
+            {
+                targets.Insert(0, moved);
+            }
+
+            weapons.TargetListChanged();
+            VanillaCalls.PlaySelectSound(hud);
+            Plugin.Verbose(
+                (forward ? "Rotated the target list forward. " : "Rotated the target list backward. ")
+                + "The primary target is now " + (targets[0] != null ? targets[0].name : "<null>") + ".");
         }
 
         private static void DropIcon(DynamicMap map, MapIcon icon)

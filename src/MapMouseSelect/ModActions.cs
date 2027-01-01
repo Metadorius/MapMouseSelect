@@ -27,13 +27,20 @@ namespace MapMouseSelect
         /// <summary>The safe exit key, which runs the game's landed eject. The game's own eject is Control+Shift+E.</summary>
         internal const string SafeExitName = "MapMouseSelect::SafeExit";
 
+        /// <summary>Moves the newest target to the back of the list, so the next one becomes the primary.</summary>
+        internal const string RotateTargetForwardName = "MapMouseSelect::RotateTargetForward";
+
+        /// <summary>Moves the oldest target to the front of the list, so it becomes the primary again.</summary>
+        internal const string RotateTargetBackwardName = "MapMouseSelect::RotateTargetBackward";
+
         /// <summary>Cancel's category and keyboard map, which the mod's keys share.</summary>
         private const string AnchorActionName = "Cancel";
 
         /// <summary>The actions this version gives a default key to, and so the ones a record drop has to cover.</summary>
         private static readonly string[] DefaultNames =
         {
-            SelectOnlyName, DeselectOldestName, DeselectLookedAtName, SafeExitName
+            SelectOnlyName, DeselectOldestName, DeselectLookedAtName, SafeExitName,
+            RotateTargetForwardName, RotateTargetBackwardName
         };
 
         // Far above the game's own action ids, which grow upward from zero.
@@ -44,6 +51,10 @@ namespace MapMouseSelect
         private const int DeselectLookedAtId = 971003;
 
         private const int SafeExitId = 971004;
+
+        private const int RotateTargetForwardId = 971005;
+
+        private const int RotateTargetBackwardId = 971006;
 
         /// <summary>False until both actions exist, so nothing polls a name Rewired cannot resolve.</summary>
         internal static bool Registered { get; private set; }
@@ -88,11 +99,18 @@ namespace MapMouseSelect
                 actions, categoryMap, anchor.categoryId, DeselectLookedAtId, DeselectLookedAtName,
                 "Deselect Target Looked At");
             EnsureAction(actions, categoryMap, anchor.categoryId, SafeExitId, SafeExitName, "Safe Exit Aircraft");
+            EnsureAction(
+                actions, categoryMap, anchor.categoryId, RotateTargetForwardId, RotateTargetForwardName,
+                "Rotate Target Forward");
+            EnsureAction(
+                actions, categoryMap, anchor.categoryId, RotateTargetBackwardId, RotateTargetBackwardName,
+                "Rotate Target Backward");
 
             Plugin.Log.LogInfo(
-                "Registered " + SelectOnlyName + ", " + DeselectOldestName + ", " + DeselectLookedAtName + " and "
-                + SafeExitName + " in the Rewired '" + CategoryName(userData, anchor.categoryId) + "' category, matching the '"
-                + AnchorActionName + "' action. All four are rebindable in the Controls menu.");
+                "Registered " + SelectOnlyName + ", " + DeselectOldestName + ", " + DeselectLookedAtName + ", "
+                + SafeExitName + ", " + RotateTargetForwardName + " and " + RotateTargetBackwardName + " in the Rewired '"
+                + CategoryName(userData, anchor.categoryId) + "' category, matching the '"
+                + AnchorActionName + "' action. All are rebindable in the Controls menu.");
             return true;
         }
 
@@ -179,12 +197,21 @@ namespace MapMouseSelect
             BindIfUnbound(
                 player, keyboard, anchorActionId, SafeExitId, KeyCode.E, SafeExitName,
                 ModifierKeyFlags.LeftControl | ModifierKeyFlags.RightControl);
+            BindIfUnbound(
+                player, keyboard, anchorActionId, RotateTargetForwardId, KeyCode.LeftBracket, RotateTargetForwardName);
+            BindIfUnbound(
+                player, keyboard, anchorActionId, RotateTargetBackwardId, KeyCode.RightBracket, RotateTargetBackwardName);
 
             // Every action this version knows about is now dealt with.
-            _bindingsSettled = Written.Contains(SelectOnlyName)
-                && Written.Contains(DeselectOldestName)
-                && Written.Contains(DeselectLookedAtName)
-                && Written.Contains(SafeExitName);
+            _bindingsSettled = true;
+            for (var i = 0; i < DefaultNames.Length; i++)
+            {
+                if (!Written.Contains(DefaultNames[i]))
+                {
+                    _bindingsSettled = false;
+                    break;
+                }
+            }
         }
 
         /// <summary>
